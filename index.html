@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AoW3 PBEM Discord Integration Guide</title>
+    <style>
+        :root {
+            --bg-color: #0f0f13;
+            --card-bg: #1a1a24;
+            --primary-accent: #5865F2; /* Discord Blue */
+            --secondary-accent: #a855f7; /* Purple */
+            --text-main: #e0e0e6;
+            --text-dim: #a0a0b0;
+            --border-glow: rgba(88, 101, 242, 0.3);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            scroll-behavior: smooth;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+
+        /* REVERTED HEADER STYLE */
+        header {
+            height: 60vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f0f13 0%, #1a1a2e 100%);
+            border-bottom: 2px solid var(--primary-accent);
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--primary-accent), var(--secondary-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        header p {
+            color: var(--text-dim);
+            font-size: 1.2rem;
+        }
+
+        .badge {
+            background: var(--primary-accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        /* STICKY NAV */
+        nav {
+            position: sticky;
+            top: 0;
+            background: rgba(26, 26, 36, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--border-glow);
+        }
+
+        nav ul { display: flex; justify-content: center; list-style: none; gap: 30px; }
+        nav a { color: var(--text-dim); text-decoration: none; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; transition: 0.3s; }
+        nav a:hover, nav a.active { color: var(--primary-accent); text-shadow: 0 0 10px var(--primary-accent); }
+
+        /* SECTIONS & CARDS */
+        section { padding: 50px 0; border-bottom: 1px solid #2a2a3a; }
+        h2 { font-size: 2.5rem; margin-bottom: 30px; display: flex; align-items: center; gap: 15px; }
+        h2::before { content: ""; width: 10px; height: 40px; background: var(--secondary-accent); border-radius: 5px; }
+
+        .step-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 40px;
+            border: 1px solid #2a2a3a;
+            transition: border-color 0.3s ease; /* Movement removed as requested */
+        }
+
+        .step-card:hover {
+            border-color: var(--primary-accent);
+        }
+
+        .step-list { margin-left: 20px; }
+        .step-list li { margin-bottom: 15px; }
+
+        /* IMAGE CONTAINER & RESPONSIVE FIXES */
+        .screenshot-container {
+            width: 100%;
+            background: #0b0b0f;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 6px; /* Space around image */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* Keeps large images inside */
+            margin-bottom: 20px;
+        }
+
+        .screenshot-container img, .placeholder-box {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .screenshot-container img:hover { opacity: 0.8; }
+
+        .placeholder-box {
+            width: 100%;
+            height: 350px;
+            background: #252533;
+            border: 2px dashed #444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        /* MODAL / POP-UP */
+        #imageModal {
+            display: none;
+            position: fixed;
+            z-index: 999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            justify-content: center;
+            align-items: center;
+            cursor: zoom-out;
+        }
+
+        #modalImg {
+            max-width: 90%;
+            max-height: 85%;
+            border: 3px solid var(--primary-accent);
+            box-shadow: 0 0 30px rgba(88, 101, 242, 0.5);
+            border-radius: 8px;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: #fff;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        footer { text-align: center; padding: 50px 0; color: var(--text-dim); font-size: 0.9rem; }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 2rem; }
+            .placeholder-box { height: 200px; }
+        }
+        
+        /* Styling for links within the guide content */
+        .step-card a, 
+        section p a,
+        footer a {
+            color: #949cf7; /* A lightened Discord blue for high contrast */
+            text-decoration: none;
+            font-weight: 600;
+            padding: 2px 4px;
+            margin: 0 -4px;
+            border-radius: 4px;
+            transition: all 0.2s ease-in-out;
+        }
+        
+        /* Hover state with purple glow */
+        .step-card a:hover, 
+        section p a:hover {
+            color: #c084fc; /* Light purple */
+            background-color: rgba(168, 85, 247, 0.1); /* Very faint purple highlight */
+            border-bottom-color: #a855f7;
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+            outline: none;
+        }
+        
+        /* Style for <code> or technical terms often used as links */
+        .step-card code {
+            background: #2b2b3a;
+            color: var(--secondary-accent);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Lightbox Modal -->
+    <div id="imageModal">
+        <span class="close-modal">&times;</span>
+        <img id="modalImg" src="">
+    </div>
+
+    <header>
+        <div class="container">
+            <div class="badge">Simple Integration</div>
+            <h1>PBEM → Discord</h1>
+            <p>Automate your Age of Wonders Play-By-Email notifications.</p>
+        </div>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#accounts">Accounts</a></li>
+            <li><a href="#aow3">AoW Config</a></li>
+            <li><a href="#zapier1">Zapier Email Setup</a></li>
+            <li><a href="#gmail">Gmail Filters</a></li>
+            <li><a href="#zapier2">Zapier Discord Setup</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        
+        <section id="overview">
+            <h2>Overview</h2>
+            <div class="step-card">
+                <p>This guide explains how to bridge the gap between Age of Wonders's Play-By-Email system and Discord. After following this guide, your Discord server will have a channel that automatically posts new turn updates.</p>
+                <br>
+                <p><em>This guide was originally written for Age of Wonders 3, but can easily be adapted to any PBEM game.</em></p>
+                <div class="screenshot-container" style="margin-top: 20px;">
+                    <img src="images/img1.png" alt="result"></img>
+                </div>
+            </div>
+        </section>
+
+        <section id="accounts">
+            <h2>Accounts You'll Need</h2>
+            <div class="step-card">
+                <ul class="step-list">
+                    <li>Gmail Account linked to your Triumph Account. (You can also use ProtonMail or any other service that supports forwarding)</li>
+                    <li><a href="https://zapier.com/">Zapier</a> Account for Discord integration. (Free)</li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="aow3">
+            <h2>Configuring Age of Wonders</h2>
+            <div class="step-card">
+                <ul class="step-list">
+                    <li>In Age of Wonders 3, open the <strong>Settings</strong> menu for your PBEM game.</li>
+                    <li>Ensure both notifications for "On my turn" and "On other's turn" are checked.</li>
+                </ul>
+                <div class="screenshot-container">
+                    <img src="images/img2.png" alt="age of wonders"></img>
+                </div>
+            </div>
+        </section>
+
+        <section id="zapier1">
+            <h2>Configuring Zapier Email</h2>
+            <div class="step-card">
+                <ul class="step-list">
+                    <li>In Zapier, create a new Zap.</li>
+                    <li>Add a new <strong>Trigger:</strong> Email by Zapier - New Inbound Email.</li>
+                    <div class="screenshot-container">
+                        <img src="images/img3.png" alt="zapier trigger"></img>
+                    </div>
+                    <li>Choose an email address and then copy down your new custom <code>zapiermail.com</code> address.</li>
+                    <div class="screenshot-container">
+                        <img src="images/img4.png" alt="zapier mail"></img>
+                    </div>
+                </ul>
+            </div>
+        </section>
+
+        <section id="gmail">
+            <h2>Configuring Gmail Filters</h2>
+            <div class="step-card">
+                <ul class="step-list">
+                    <li>In Gmail, add your <code>zapiermail.com</code> address as a forwarding address. (Gmail will then send a verification email to that address. Open that email in Zapier (<strong>New Inbound Email > Test > Find New Records</strong>) and open the verification link. You will only need to do this once to confirm the email.)</li>
+                    <li>Create an email filter with the following (recommended) settings:</li>
+                    <li><strong>Matches:</strong> <code>from:(no-reply@triumphstudios.com) subject:("turn" OR "started")</code></li>
+                    <li><strong>Do this:</strong> Skip Inbox, Mark as read, Apply label "YOUR LABEL HERE", Forward to YOUR_EMAIL_HERE@zapiermail.com</li>
+                    <div class="screenshot-container">
+                        <img src="images/img5.png" alt="gmail"></img>
+                    </div>
+                </ul>
+            </div>
+        </section>
+
+        <section id="zapier2">
+            <h2>Connecting Zapier to Discord</h2>
+            <div class="step-card">
+                <ul class="step-list">
+                    <li>Add a new <strong>Action:</strong> Discord - Send Channel Message.</li>
+                    <div class="screenshot-container">
+                        <img src="images/img6.png" alt="final zap"></img>
+                    </div>
+                    <li>Add the Zapier bot to your Discord server.</li>
+                    <li>In Zapier, select the server <strong>Channel</strong> that you want to receive notifications in. (<code>#aow-notifs</code> in this example)</li>
+                    <li>For the <strong>Message Text</strong>, add "Body Plain" and surround it on the top and bottom with three backticks <code>```</code> like so. This formats the message correctly in Discord.</li>
+                    <div class="screenshot-container">
+                        <img src="images/img7.png" alt="discord"></img>
+                    </div>
+                    <li>Set the <strong>Bot Name</strong> and <strong>Bot Icon</strong> to anything you want.</li>
+                    <li>Once you <strong>Publish</strong> the Zap, you are done! Test it out by making a turn in your game.</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 <a href="https://onehalf.dev">onehalf</a></p>
+    </footer>
+
+    <script>
+        // MODAL LOGIC
+        const modal = document.getElementById("imageModal");
+        const modalImg = document.getElementById("modalImg");
+        const closeBtn = document.querySelector(".close-modal");
+        const images = document.querySelectorAll('.screenshot-container img, .placeholder-box');
+
+        images.forEach(img => {
+            img.addEventListener('click', () => {
+                modal.style.display = "flex";
+                if(img.tagName === "IMG") {
+                    modalImg.src = img.src;
+                }
+            });
+        });
+
+        [closeBtn, modal].forEach(el => {
+            el.addEventListener('click', () => modal.style.display = "none");
+        });
+
+        // NAV HIGHLIGHT
+        const sections = document.querySelectorAll("section");
+        const navLinks = document.querySelectorAll("nav ul li a");
+
+        window.addEventListener("scroll", () => {
+            let current = "";
+            sections.forEach(section => {
+                if (pageYOffset >= (section.offsetTop - 120)) {
+                    current = section.getAttribute("id");
+                }
+            });
+            navLinks.forEach(link => {
+                link.classList.remove("active");
+                if (link.getAttribute("href").includes(current)) {
+                    link.classList.add("active");
+                }
+            });
+        });
+    </script>
+</body>
+</html>
